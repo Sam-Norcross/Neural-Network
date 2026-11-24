@@ -2,6 +2,7 @@
 #include "Matrix.h"
 #include "Dual.h"
 #include <nlohmann/json.hpp>
+#include <chrono>
 
 TEST_CASE("Matrix initialization and randomization", "[Matrix]") {
     Matrix<int> mat1(2, 2);
@@ -740,13 +741,38 @@ TEST_CASE("Matrix JSON serialization", "[Matrix]") {
     CHECK(mat == matFromJSON);
 }
 
-TEST_CASE("Large matrix multiplication", "[Matrix]") {  // For testing timing--9s
-    int matSize = 1000;
+TEST_CASE("Large matrix addition", "[Matrix]") {
+    int matSize = 10000;
     Matrix<double> mat1(matSize, matSize);
     mat1.randomize(-100.0, 100.0);
 
     Matrix<double> mat2(matSize, matSize);
     mat2.randomize(-100.0, 100.0);
 
-    mat1.matMul(mat2);
+    auto start = chrono::steady_clock::now();
+
+    mat1 + mat2;  // No assertion, just intended to time the execution
+
+    auto end = chrono::steady_clock::now();
+    chrono::duration<double> duration = end - start;
+
+    cout << "Matrix addition time for a " << matSize << "x" << matSize << " matrix: " << duration << " seconds" << endl;
+}
+
+TEST_CASE("Large matrix multiplication", "[Matrix]") {  // For testing timing--originally ran in 9s with matSize = 1000
+    int matSize = 2000;
+    Matrix<double> mat1(matSize, matSize);
+    mat1.randomize(-100.0, 100.0);
+
+    Matrix<double> mat2(matSize, matSize);
+    mat2.randomize(-100.0, 100.0);
+
+    auto start = chrono::steady_clock::now();
+
+    mat1.matMul(mat2);  // No assertion, just intended to time the execution
+
+    auto end = chrono::steady_clock::now();
+    chrono::duration<double> duration = end - start;
+
+    cout << "Matrix multiplication time for a " << matSize << "x" << matSize << " matrix: " << duration << " seconds" << endl;
 }

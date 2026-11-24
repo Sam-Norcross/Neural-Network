@@ -9,6 +9,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(json)
 
 find_package(OpenMP REQUIRED)
+#find_package(OpenMP REQUIRED COMPONENTS CXX)
 
 add_executable(MatrixTestsRun MatrixTests.cpp)
 add_executable(DualTestsRun DualTests.cpp)
@@ -25,13 +26,13 @@ add_executable(AllTestsRun
 
 
 
-target_link_libraries(MatrixTestsRun PRIVATE Catch2::Catch2WithMain)
-target_link_libraries(DualTestsRun PRIVATE Catch2::Catch2WithMain)
-target_link_libraries(DatasetTestsRun PRIVATE Catch2::Catch2WithMain)
-target_link_libraries(LayerTestsRun PRIVATE Catch2::Catch2WithMain)
-target_link_libraries(NeuralNetworkTestsRun PRIVATE Catch2::Catch2WithMain)
+target_link_libraries(MatrixTestsRun PRIVATE Catch2::Catch2WithMain OpenMP::OpenMP_CXX)
+target_link_libraries(DualTestsRun PRIVATE Catch2::Catch2WithMain OpenMP::OpenMP_CXX)
+target_link_libraries(DatasetTestsRun PRIVATE Catch2::Catch2WithMain OpenMP::OpenMP_CXX)
+target_link_libraries(LayerTestsRun PRIVATE Catch2::Catch2WithMain OpenMP::OpenMP_CXX)
+target_link_libraries(NeuralNetworkTestsRun PRIVATE Catch2::Catch2WithMain OpenMP::OpenMP_CXX)
 
-target_link_libraries(AllTestsRun PRIVATE Catch2::Catch2WithMain)
+target_link_libraries(AllTestsRun PRIVATE Catch2::Catch2WithMain OpenMP::OpenMP_CXX)
 
 
 
@@ -52,3 +53,5 @@ catch_discover_tests(DatasetTestsRun)
 catch_discover_tests(LayerTestsRun)
 catch_discover_tests(NeuralNetworkTestsRun)
 include_directories(${CMAKE_SOURCE_DIR})
+
+set(CMAKE_CXX_FLAGS "-O3 -DNDEBUG")

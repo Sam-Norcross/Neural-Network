@@ -9,6 +9,14 @@
 #pragma once
 using namespace std;
 
+
+
+// TODO:
+// --replace get() with direct access of the underlying array
+// --switch to use references instead of copying matrices
+// --switch for loop order to be more efficient
+
+
 template <typename T>
 class Matrix {
 public:
@@ -327,9 +335,16 @@ public:
 
         Matrix newMat = Matrix(getNumRows(), getNumCols());
 
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                newMat.get(r, c) = get(r, c) + mat2.get(r, c);
+        // for (int r = 0; r < getNumRows(); r++) {
+        //     for (int c = 0; c < getNumCols(); c++) {
+        //         newMat.get(r, c) = get(r, c) + mat2.get(r, c);
+        //     }
+        // }
+
+        #pragma omp parallel for
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                newMat.mat[r * cols + c] = mat[r * cols + c] + mat2.mat[r * cols + c];  // mat[row * cols + col]
             }
         }
 
@@ -446,20 +461,32 @@ public:
         if (getNumCols() != mat2.getNumRows()) {
             string errMsg1 = "Incorrect dimensions: can't multiply matrices with dimensions ";
             string errMsg2 = " and ";
-            throw MatrixException( errMsg1 + dims() + errMsg2 + mat2.dims());
+            throw MatrixException(errMsg1 + dims() + errMsg2 + mat2.dims());
         }
 
         Matrix newMat = Matrix(getNumRows(), mat2.getNumCols());
 
         double dotProduct = 0;
 
+        // #pragma omp parallel for reduction(+:dotProduct)
+        // for (int r1 = 0; r1 < getNumRows(); r1++) {     // Iterate over the rows of mat1
+        //     for (int c2 = 0; c2 < mat2.getNumCols(); c2++) {    // Iterate over the cols of mat2
+        //         for (int c1 = 0; c1 < getNumCols(); c1 ++) {    // Iterate over the cols of mat1/the rows of mat2
+        //             dotProduct += get(r1, c1) * mat2.get(c1, c2);
+        //         }
+        //         newMat.get(r1, c2) = dotProduct;
+        //         dotProduct = 0;
+        //     }
+        // }
+
         #pragma omp parallel for reduction(+:dotProduct)
-        for (int r1 = 0; r1 < getNumRows(); r1++) {     // Iterate over the rows of mat1
-            for (int c2 = 0; c2 < mat2.getNumCols(); c2++) {    // Iterate over the cols of mat2
-                for (int c1 = 0; c1 < getNumCols(); c1 ++) {    // Iterate over the cols of mat1/the rows of mat2
-                    dotProduct += get(r1, c1) * mat2.get(c1, c2);
+        for (int r1 = 0; r1 < rows; r1++) {     // Iterate over the rows of mat1
+            for (int c2 = 0; c2 < mat2.cols; c2++) {    // Iterate over the cols of mat2
+                for (int c1 = 0; c1 < cols; c1 ++) {    // Iterate over the cols of mat1/the rows of mat2
+                    dotProduct += mat[r1 * cols + c1] * mat2.mat[c1 * mat2.cols + c2];
+                    // mat[row * cols + col]
                 }
-                newMat.get(r1, c2) = dotProduct;
+                newMat.mat[r1 * newMat.cols + c2] = dotProduct;
                 dotProduct = 0;
             }
         }

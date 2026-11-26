@@ -54,25 +54,28 @@ public:
         return mat[row * cols + col];
     }
 
-    // Get objects directly from mat array
+    // Get objects directly from mat array--TODO--probably remove this
     T& get(int i) const {
         return mat[i];
     }
 
     Matrix getRow(int row) {
-        Matrix mat(1, getNumCols());
+        Matrix newMat(1, getNumCols());
         for (int c = 0; c < getNumCols(); c++) {
-            mat.get(0, c) = get(row, c);
+            // newMat.get(0, c) = get(row, c);
+            newMat.mat[c] = mat[row * cols + c];
+            // mat[row * cols + col]
         }
-        return mat;
+        return newMat;
     }
 
     Matrix getCol(int col) {
-        Matrix mat(getNumRows(), 1);
+        Matrix newMat(getNumRows(), 1);
         for (int r = 0; r < getNumRows(); r++) {
-            mat.get(r, 0) = get(r, col);
+            // mat.get(r, 0) = get(r, col);
+            newMat.mat[r] = mat[r * cols + col];
         }
-        return mat;
+        return newMat;
     }
 
     void setRow(int row, Matrix rowMat) {
@@ -81,7 +84,9 @@ public:
         }
 
         for (int c = 0; c < getNumCols(); c++) {
-            get(row, c) = rowMat.get(0, c);
+            // get(row, c) = rowMat.get(0, c);
+            mat[row * cols + c] = rowMat.mat[c];
+            // mat[row * cols + col]
         }
     }
 
@@ -91,7 +96,9 @@ public:
         }
 
         for (int r = 0; r < getNumRows(); r++) {
-            get(r, col) = colMat.get(r, 0);
+            // get(r, col) = colMat.get(r, 0);
+            mat[r * cols + col] = colMat.mat[r];
+            // mat[row * cols + col]
         }
     }
 
@@ -102,7 +109,9 @@ public:
         Matrix newMat(endRow - startRow, endCol - startCol);
         for (int r = startRow; r < endRow; r++) {
             for (int c = startCol; c < endCol; c++) {
-                newMat.get(r - startRow, c - startCol) = get(r, c);
+                // newMat.get(r - startRow, c - startCol) = get(r, c);
+                newMat.mat[(r - startRow) * (endCol - startCol) + (c - startCol)] = mat[r * cols + c];
+                // mat[row * cols + col]
             }
         }
 
@@ -155,12 +164,14 @@ public:
     }
 
     bool operator==(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             return false;
         }
         for (int r = 0; r < getNumRows(); r++) {
             for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) != mat2.get(r, c)) {
+                // if (get(r, c) != mat2.get(r, c)) {
+                // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
+                if (mat[r * cols + c] != mat2.mat[r * cols + c]) {
                     return false;
                 }
             }
@@ -169,13 +180,15 @@ public:
     }
 
     bool operator<(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             throw MatrixException("Matrices of different dimensions cannot be compared with the < operator.");
         }
 
         for (int r = 0; r < getNumRows(); r++) {
             for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) >= mat2.get(r, c)) {
+                // if (get(r, c) >= mat2.get(r, c)) {
+                // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
+                if (mat[r * cols + c] >= mat2.mat[r * cols + c]) {
                     return false;
                 }
             }
@@ -185,13 +198,15 @@ public:
     }
 
     bool operator>(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             throw MatrixException("Matrices of different dimensions cannot be compared with the > operator.");
         }
 
         for (int r = 0; r < getNumRows(); r++) {
             for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) <= mat2.get(r, c)) {
+                // if (get(r, c) <= mat2.get(r, c)) {
+                // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
+                if (mat[r * cols + c] <= mat2.mat[r * cols + c]) {
                     return false;
                 }
             }
@@ -201,13 +216,15 @@ public:
     }
 
     bool operator<=(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             throw MatrixException("Matrices of different dimensions cannot be compared with the <= operator.");
         }
 
         for (int r = 0; r < getNumRows(); r++) {
             for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) > mat2.get(r, c)) {
+                // if (get(r, c) > mat2.get(r, c)) {
+                // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
+                if (mat[r * cols + c] > mat2.mat[r * cols + c]) {
                     return false;
                 }
             }
@@ -217,13 +234,15 @@ public:
     }
 
     bool operator>=(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             throw MatrixException("Matrices of different dimensions cannot be compared with the >= operator.");
         }
 
         for (int r = 0; r < getNumRows(); r++) {
             for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) < mat2.get(r, c)) {
+                // if (get(r, c) < mat2.get(r, c)) {
+                // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
+                if (mat[r * cols + c] < mat2.mat[r * cols + c]) {
                     return false;
                 }
             }
@@ -234,9 +253,11 @@ public:
 
     template <typename U>
     bool operator<(U val) {
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) >= val) {
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                // if (get(r, c) >= val) {
+                if (mat[r * cols + c] >= val) {
+                // mat[r * cols + c]
                     return false;
                 }
             }
@@ -247,9 +268,11 @@ public:
 
     template <typename U>
     bool operator>(U val) {
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) <= val) {
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                // if (get(r, c) <= val) {
+                if (mat[r * cols + c] <= val) {
+                    // mat[r * cols + c]
                     return false;
                 }
             }
@@ -260,9 +283,10 @@ public:
 
     template <typename U>
     bool operator<=(U val) {
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) > val) {
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                // if (get(r, c) > val) {
+                if (mat[r * cols + c] > val) {
                     return false;
                 }
             }
@@ -273,9 +297,10 @@ public:
 
     template <typename U>
     bool operator>=(U val) {
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                if (get(r, c) < val) {
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                // if (get(r, c) < val) {
+                if (mat[r * cols + c] < val) {
                     return false;
                 }
             }
@@ -326,20 +351,14 @@ public:
         return -1 * Matrix(*this);
     }
 
-    Matrix operator+(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+    Matrix operator+(const Matrix& mat2) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             string errMsg1 = "Incorrect dimensions: can't add matrices with dimensions ";
             string errMsg2 = " and ";
-            throw MatrixException( errMsg1 + dims() + errMsg2 + mat2.dims());
+            throw MatrixException(errMsg1 + dims() + errMsg2 + mat2.dims());
         }
 
-        Matrix newMat = Matrix(getNumRows(), getNumCols());
-
-        // for (int r = 0; r < getNumRows(); r++) {
-        //     for (int c = 0; c < getNumCols(); c++) {
-        //         newMat.get(r, c) = get(r, c) + mat2.get(r, c);
-        //     }
-        // }
+        Matrix newMat = Matrix(rows, cols);
 
         #pragma omp parallel for
         for (int r = 0; r < rows; r++) {
@@ -352,17 +371,18 @@ public:
     }
 
     Matrix operator-(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             string errMsg1 = "Incorrect dimensions: can't subtract matrices with dimensions ";
             string errMsg2 = " and ";
             throw MatrixException( errMsg1 + dims() + errMsg2 + mat2.dims());
         }
 
-        Matrix newMat = Matrix(getNumRows(), getNumCols());
+        Matrix newMat = Matrix(rows, cols);
 
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                newMat.get(r, c) = get(r, c) - mat2.get(r, c);
+        #pragma omp parallel for
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                newMat.mat[r * cols + c] = mat[r * cols + c] - mat2.mat[r * cols + c];
             }
         }
 
@@ -370,17 +390,18 @@ public:
     }
 
     Matrix operator*(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             string errMsg1 = "Incorrect dimensions: can't perform element-wise multiplication on matrices with dimensions ";
             string errMsg2 = " and ";
             throw MatrixException( errMsg1 + dims() + errMsg2 + mat2.dims());
         }
 
-        Matrix newMat = Matrix(getNumRows(), getNumCols());
+        Matrix newMat = Matrix(rows, cols);
 
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                newMat.get(r, c) = get(r, c) * mat2.get(r, c);
+        #pragma omp parallel for
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                newMat.mat[r * cols + c] = mat[r * cols + c] * mat2.mat[r * cols + c];
             }
         }
 
@@ -388,17 +409,18 @@ public:
     }
 
     Matrix operator/(Matrix mat2) {
-        if (getNumRows() != mat2.getNumRows() || getNumCols() != mat2.getNumCols()) {
+        if (rows != mat2.rows || cols != mat2.cols) {
             string errMsg1 = "Incorrect dimensions: can't perform element-wise division on matrices with dimensions ";
             string errMsg2 = " and ";
             throw MatrixException( errMsg1 + dims() + errMsg2 + mat2.dims());
         }
 
-        Matrix newMat = Matrix(getNumRows(), getNumCols());
+        Matrix newMat = Matrix(rows, cols);
 
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                newMat.get(r, c) = get(r, c) / mat2.get(r, c);
+        #pragma omp parallel for
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                newMat.mat[r * cols + c] = mat[r * cols + c] / mat2.mat[r * cols + c];
             }
         }
 
@@ -409,18 +431,19 @@ public:
     void updateAll(function<T(T, U)> func, U val) {
         // func(T, U) takes in the value in the original matrix and a new value and performs some operation
 
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                get(r, c) = func(get(r, c), val);
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                // get(r, c) = func(get(r, c), val); //mat[r * cols + c]
+                mat[r * cols + c] = func(mat[r * cols + c], val);
             }
         }
     }
 
     // Applies a function with one argument to all elements of the matrix
     void map(function<T(T)> func) {
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                get(r, c) = func(get(r, c));
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                mat[r * cols + c] = func(mat[r * cols + c]);
             }
         }
     }
@@ -457,27 +480,16 @@ public:
         return newMat;
     }
 
-    Matrix matMul(Matrix mat2) {
-        if (getNumCols() != mat2.getNumRows()) {
+    Matrix matMul(const Matrix& mat2) const {
+        if (cols != mat2.rows) {
             string errMsg1 = "Incorrect dimensions: can't multiply matrices with dimensions ";
             string errMsg2 = " and ";
             throw MatrixException(errMsg1 + dims() + errMsg2 + mat2.dims());
         }
 
-        Matrix newMat = Matrix(getNumRows(), mat2.getNumCols());
+        Matrix newMat = Matrix(rows, mat2.cols);
 
         double dotProduct = 0;
-
-        // #pragma omp parallel for reduction(+:dotProduct)
-        // for (int r1 = 0; r1 < getNumRows(); r1++) {     // Iterate over the rows of mat1
-        //     for (int c2 = 0; c2 < mat2.getNumCols(); c2++) {    // Iterate over the cols of mat2
-        //         for (int c1 = 0; c1 < getNumCols(); c1 ++) {    // Iterate over the cols of mat1/the rows of mat2
-        //             dotProduct += get(r1, c1) * mat2.get(c1, c2);
-        //         }
-        //         newMat.get(r1, c2) = dotProduct;
-        //         dotProduct = 0;
-        //     }
-        // }
 
         #pragma omp parallel for reduction(+:dotProduct)
         for (int r1 = 0; r1 < rows; r1++) {     // Iterate over the rows of mat1
@@ -496,19 +508,21 @@ public:
 
     // Adds each column of the matrix to colVec (a column vector), returns a matrix of the same size
     Matrix colAdd(Matrix colVec) {
-        if (getNumRows() != colVec.getNumRows()) {
+        if (rows != colVec.rows) {
             string errMsg1 = "Incorrect dimensions: can't add columns of matrices with dimensions ";
             string errMsg2 = " and ";
             throw MatrixException(errMsg1 + dims() + errMsg2 + colVec.dims());
         }
 
-        Matrix newMat = Matrix(getNumRows(), getNumCols());
+        Matrix newMat = Matrix(rows, cols);
 
-        for (int c = 0; c < getNumCols(); c++) {
+        for (int c = 0; c < cols; c++) {
             Matrix newCol = getCol(c) + colVec;
 
-            for (int r = 0; r < getNumRows(); r++) {
-                newMat.get(r, c) = newCol.get(r, 0);
+            for (int r = 0; r < rows; r++) {
+                // newMat.get(r, c) = newCol.get(r, 0);
+                newMat.mat[r * cols + c] = newCol.mat[r];
+                //mat[r * cols + c]
             }
         }
 
@@ -517,9 +531,9 @@ public:
 
     T sum() {
         T sumVal = 0;
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                sumVal += get(r, c);
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                sumVal += mat[r * cols + c];
             }
         }
 
@@ -528,14 +542,14 @@ public:
 
     // Sum rows, producing a column vector TODO--replace with sum() with an axis argument?
     Matrix sumToColVec() {
-        Matrix newMat = Matrix(getNumRows(), 1);
+        Matrix newMat = Matrix(rows, 1);
 
         T rowSum = 0;
         for (int r = 0; r < getNumRows(); r++) {
             for (int c = 0; c < getNumCols(); c++) {
-                rowSum += get(r, c);
+                rowSum += mat[r * cols + c];
             }
-            newMat.get(r, 0) = rowSum;
+            newMat.mat[r] = rowSum;
             rowSum = 0;
         }
 
@@ -543,22 +557,22 @@ public:
     }
 
     Matrix transpose() {
-        Matrix newMat = Matrix(getNumCols(), getNumRows());
+        Matrix newMat = Matrix(cols, rows);
 
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                newMat.get(c, r) = get(r, c);
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                newMat.mat[c * rows + r] = mat[r * cols + c];
             }
         }
 
         return newMat;
     }
 
-    void display() {
+    void display() const {
         cout << to_string(*this) << endl;
     }
 
-    string dims() {
+    string dims() const {
         string p1 = "(";
         string c = ", ";
         string p2 = ")";

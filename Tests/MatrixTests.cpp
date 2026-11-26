@@ -760,7 +760,7 @@ TEST_CASE("Large matrix addition", "[Matrix]") {
 }
 
 TEST_CASE("Large matrix multiplication", "[Matrix]") {  // For testing timing--originally ran in 9s with matSize = 1000
-    int matSize = 2000;
+    int matSize = 1000;
     Matrix<double> mat1(matSize, matSize);
     mat1.randomize(-100.0, 100.0);
 
@@ -774,5 +774,5 @@ TEST_CASE("Large matrix multiplication", "[Matrix]") {  // For testing timing--o
     auto end = chrono::steady_clock::now();
     chrono::duration<double> duration = end - start;
 
-    cout << "Matrix multiplication time for a " << matSize << "x" << matSize << " matrix: " << duration << " seconds" << endl;
+    cout << "Matrix multiplication time for a " << matSize << "x" << matSize << " matrix: " << duration <<  endl;
 }

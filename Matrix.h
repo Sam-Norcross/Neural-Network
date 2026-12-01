@@ -32,6 +32,9 @@ public:
         }
     }
 
+    Matrix(int numRows, int numCols, vector<T> matVec): rows(numRows), cols(numCols), matSize(numRows * numCols),
+                                                        mat(matVec) {}
+
     // Default constructor for use in Dataset initialization
     Matrix() : rows(-1), cols(-1), matSize(-1), mat(1) {}
 
@@ -57,7 +60,7 @@ public:
         return mat[row * cols + col];
     }
 
-    T& get(int i) const {
+    T& get(int i) {
         return mat[i];
     }
 
@@ -79,7 +82,7 @@ public:
         return mat[i];
     }
 
-    vector<T> getMat() {
+    vector<T> getMat() const {
         return mat;
     }
 
@@ -196,15 +199,6 @@ public:
             return false;
         }
 
-        // for (int r = 0; r < rows; r++) {
-        //     for (int c = 0; c < cols; c++) {
-        //         // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
-        //         if (mat[r * cols + c] != mat2.mat[r * cols + c]) {
-        //             return false;
-        //         }
-        //     }
-        // }
-
         // for (int i = 0; i < matSize; i++) {
         //     if (mat[i] != mat2.mat[i]) {
         //         return false;
@@ -232,6 +226,9 @@ public:
         // Checking here allows for an early return if any of the first checkNum elements are not equal
         if (notEqual != 0) {
             return false;
+        }
+        if (matSize == checkNum) {  // If matSize == checkNum, all the elements have already been checked
+            return true;
         }
 
         #pragma omp parallel for reduction(+:notEqual)
@@ -425,10 +422,8 @@ public:
         Matrix newMat = Matrix(rows, cols);
 
         #pragma omp parallel for
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                newMat.mat[r * cols + c] = mat[r * cols + c] + mat2.mat[r * cols + c];  // mat[row * cols + col]
-            }
+        for (int i = 0; i < matSize; i++) {
+            newMat.mat[i] = mat[i] + mat2.mat[i];  // mat[row * cols + col]
         }
 
         return newMat;
@@ -444,10 +439,8 @@ public:
         Matrix newMat = Matrix(rows, cols);
 
         #pragma omp parallel for
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                newMat.mat[r * cols + c] = mat[r * cols + c] - mat2.mat[r * cols + c];
-            }
+        for (int i = 0; i < matSize; i++) {
+            newMat.mat[i] = mat[i] - mat2.mat[i];  // mat[row * cols + col]
         }
 
         return newMat;
@@ -463,10 +456,8 @@ public:
         Matrix newMat = Matrix(rows, cols);
 
         #pragma omp parallel for
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                newMat.mat[r * cols + c] = mat[r * cols + c] * mat2.mat[r * cols + c];
-            }
+        for (int i = 0; i < matSize; i++) {
+            newMat.mat[i] = mat[i] * mat2.mat[i];  // mat[row * cols + col]
         }
 
         return newMat;
@@ -482,10 +473,8 @@ public:
         Matrix newMat = Matrix(rows, cols);
 
         #pragma omp parallel for
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                newMat.mat[r * cols + c] = mat[r * cols + c] / mat2.mat[r * cols + c];
-            }
+        for (int i = 0; i < matSize; i++) {
+            newMat.mat[i] = mat[i] / mat2.mat[i];  // mat[row * cols + col]
         }
 
         return newMat;
@@ -578,15 +567,25 @@ public:
             throw MatrixException(errMsg1 + dims() + errMsg2 + colVec.dims());
         }
 
-        Matrix newMat = Matrix(rows, cols);
+        // Matrix newMat = Matrix(rows, cols);
+        //
+        // for (int c = 0; c < cols; c++) {
+        //     Matrix newCol = getCol(c) + colVec;
+        //
+        //     for (int r = 0; r < rows; r++) {
+        //         // newMat.get(r, c) = newCol.get(r, 0);
+        //         newMat.mat[r * cols + c] = newCol.mat[r];
+        //         //mat[r * cols + c]
+        //     }
+        // }
 
+        Matrix newMat = *this;
+
+        #pragma omp parallel for
         for (int c = 0; c < cols; c++) {
-            Matrix newCol = getCol(c) + colVec;
-
             for (int r = 0; r < rows; r++) {
-                // newMat.get(r, c) = newCol.get(r, 0);
-                newMat.mat[r * cols + c] = newCol.mat[r];
-                //mat[r * cols + c]
+                newMat.mat[r * cols + c] += colVec.mat[r];
+                // mat[r * cols + c]
             }
         }
 
@@ -676,25 +675,14 @@ void to_json(nlohmann::json& j, const Matrix<T>& mat) {
 
     j["mat"] = mat.getMat();
 
-    // j["mat"] = nlohmann::json::array();
-    // for (int i = 0; i < mat.getSize(); i++) {
-    //     j["mat"].push_back(mat.get(i));
-    // }
 }
 
 template <typename T>
 void from_json(const nlohmann::json& j, Matrix<T>& mat) {
-    mat = Matrix<T>(j.at("rows"), j.at("cols")); // TODO--add a better constructor to do this now that Matrix uses a vector
-
-    // j.at("size").get_to(mat.size);
+    mat = Matrix<T>(j.at("rows"), j.at("cols"), j.at("mat"));
 
     if (mat.getSize() != j.at("matSize")) {
         throw MatrixException("Error serializing Matrix object to JSON: matrix size does not match the number of rows and columns");
-    }
-
-    // TODO--this is outdated, but could probably be completely replaced with a better constructor (as detailed in the above TODO)
-    for (int i = 0; i < mat.getSize(); i++) {
-        mat.get(i) = j.at("mat").at(i);
     }
 
 }

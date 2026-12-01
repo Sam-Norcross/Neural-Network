@@ -18,11 +18,11 @@ public:
     // For use with static_cast<>
     Dual(T val) : val(val), der(1.0) {}
 
-    T getValue() {
+    T getValue() const {
         return val;
     }
 
-    U getDerivative() {
+    U getDerivative() const {
         return der;
     }
 
@@ -30,11 +30,11 @@ public:
         cout << "(" + to_string(getValue()) + ", " + to_string(getDerivative()) + ")" << endl;
     }
 
-    bool operator==(Dual dual2) {
+    bool operator==(const Dual& dual2) const {
         return (getValue() == dual2.getValue()) && (getDerivative() == dual2.getDerivative());
     }
 
-    bool operator!=(Dual dual2) {
+    bool operator!=(const Dual& dual2) const {
         return !operator==(dual2);
     }
 

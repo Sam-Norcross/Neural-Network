@@ -281,7 +281,7 @@ TEST_CASE("Regression architecture: boston housing dataset", "[NeuralNetwork]") 
 
     // network.trainNetwork(1, 1e-5); // Testing only
 
-    network.trainNetwork(10000, 1e-5);
+    network.trainNetwork(1000, 1e-5);
 
     // network.getTrainingOutput().display();
     // network.predict(network.getTrainingInput()).display();

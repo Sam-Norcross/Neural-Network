@@ -759,7 +759,7 @@ TEST_CASE("Large matrix addition", "[Matrix]") {
     cout << "Matrix addition time for a " << matSize << "x" << matSize << " matrix: " << duration << " seconds" << endl;
 }
 
-TEST_CASE("Large matrix multiplication", "[Matrix]") {  // For testing timing--originally ran in 9s with matSize = 1000
+TEST_CASE("Large matrix multiplication", "[Matrix]") {  // For testing efficiency--originally ran in 9s with matSize = 1000
     int matSize = 1000;
     Matrix<double> mat1(matSize, matSize);
     mat1.randomize(-100.0, 100.0);
@@ -775,4 +775,44 @@ TEST_CASE("Large matrix multiplication", "[Matrix]") {  // For testing timing--o
     chrono::duration<double> duration = end - start;
 
     cout << "Matrix multiplication time for a " << matSize << "x" << matSize << " matrix: " << duration <<  endl;
+}
+
+TEST_CASE("Large matrix equality", "[Matrix]") {  // For testing efficiency
+    int matSize = 20000;
+    Matrix<double> mat1(matSize, matSize);
+    mat1.randomize(-100.0, 100.0);
+
+    Matrix<double> mat2(matSize, matSize);
+    mat2.randomize(-100.0, 100.0);
+
+    // matSize = 20000
+    // 2D loop:
+    // 1D loop:
+
+    // Test unequal matrices (should be faster than equal matrices)
+    auto start = chrono::steady_clock::now();
+
+    bool falseBool = mat1 == mat2;  // No assertion, just intended to time the execution
+
+    auto end = chrono::steady_clock::now();
+    chrono::duration<double> duration1 = end - start;
+
+
+
+    // Test equal matrices (should be faster than equal matrices)
+    start = chrono::steady_clock::now();
+
+    bool trueBool = mat1 == mat1;  // No assertion, just intended to time the execution
+
+    end = chrono::steady_clock::now();
+    chrono::duration<double> duration2 = end - start;
+
+
+
+    // Display results
+    cout << "Matrix equality time (unequal) for a " << matSize << "x" << matSize << " matrix: " << duration1 <<  endl;
+    cout << "Matrix equality time (equal) for a " << matSize << "x" << matSize << " matrix: " << duration2 <<  endl;
+
+    CHECK(falseBool == false);
+    CHECK(trueBool == true);
 }

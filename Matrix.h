@@ -3,6 +3,7 @@
 #include <string>
 #include <functional>
 #include <nlohmann/json.hpp>
+#include <vector>
 
 #include "MatrixException.h"
 
@@ -15,6 +16,7 @@ using namespace std;
 // --replace get() with direct access of the underlying array
 // --switch to use references instead of copying matrices
 // --switch for loop order to be more efficient
+// --replace pointer array (mat) with a vector to avoid pointer overhead?
 
 
 template <typename T>
@@ -22,16 +24,16 @@ class Matrix {
 public:
 
     // numRows and numCols are the number of rows and columns, respectively
-    Matrix(int numRows, int numCols) : rows(numRows), cols(numCols), matSize(numRows * numCols), mat(new T[numRows * numCols]) {}
+    Matrix(int numRows, int numCols) : rows(numRows), cols(numCols), matSize(numRows * numCols), mat(numRows * numCols) {}
 
-    Matrix(int numRows, int numCols, T arr[]) : rows(numRows), cols(numCols), matSize(numRows * numCols), mat(new T[numRows * numCols]) {
+    Matrix(int numRows, int numCols, T arr[]) : rows(numRows), cols(numCols), matSize(numRows * numCols), mat(numRows * numCols) {
         for (int i = 0; i < matSize; i++) {
             mat[i] = arr[i];
         }
     }
 
     // Default constructor for use in Dataset initialization
-    Matrix() : rows(-1), cols(-1), matSize(-1), mat(new T[1]) {}
+    Matrix() : rows(-1), cols(-1), matSize(-1), mat(1) {}
 
     // Copy constructor
     Matrix(const Matrix& other) {
@@ -39,25 +41,49 @@ public:
         cols = other.cols;
         matSize = other.matSize;
 
-        mat = new T[matSize];
-        for (int i = 0; i < matSize; i++) {
-            mat[i] = other.mat[i];
-        }
+        mat = other.mat;//new T[matSize];
+        // for (int i = 0; i < matSize; i++) {
+        //     mat[i] = other.mat[i];
+        // }
     }
 
     ~Matrix() {
-        delete [] mat;
+        // delete [] mat;
     }
 
+    // TODO--consider how to use/modify these
     T& get(int row, int col) {
         checkValidIndex(row, col);
         return mat[row * cols + col];
     }
 
-    // Get objects directly from mat array--TODO--probably remove this
     T& get(int i) const {
         return mat[i];
     }
+
+    void set(int row, int col, T val) {
+        checkValidIndex(row, col);
+        mat[row * cols + col] = val;
+    }
+
+    void set(int i, T val) {
+        if (i >= matSize) {
+            string errMsg1 = "Index ";
+            string errMsg2 = " is beyond the bounds of the matrix";
+            throw MatrixException(errMsg1 + to_string(i) + errMsg2);
+        }
+        mat[i] = val;
+    }
+
+    vector<T>& operator[](int i) {  // No index checking for speed
+        return mat[i];
+    }
+
+    vector<T> getMat() {
+        return mat;
+    }
+
+
 
     Matrix getRow(int row) {
         Matrix newMat(1, getNumCols());
@@ -78,7 +104,7 @@ public:
         return newMat;
     }
 
-    void setRow(int row, Matrix rowMat) {
+    void setRow(int row, const Matrix& rowMat) {
         if (rowMat.getNumRows() != 1 || rowMat.getNumCols() != getNumCols()) {
             throw MatrixException("Matrix of dimensions" + rowMat.dims() + " cannot be used as a row in a matrix of dimensions " + dims());
         }
@@ -90,7 +116,7 @@ public:
         }
     }
 
-    void setCol(int col, Matrix colMat) {
+    void setCol(int col, const Matrix& colMat) {
         if (colMat.getNumCols() != 1 || colMat.getNumRows() != getNumRows()) {
             throw MatrixException("Matrix of dimensions " + colMat.dims() + " cannot be used as a column in a matrix of dimensions " + dims());
         }
@@ -138,6 +164,8 @@ public:
     void randomize(T lowBound, T highBound) {
         mt19937 rng(random_device{}());
         uniform_real_distribution<double> dist(lowBound, highBound);
+
+        #pragma omp parallel for
         for (int i = 0; i < matSize; i++) {
             mat[i] = dist(rng);
         }
@@ -149,34 +177,70 @@ public:
             return *this;
         }
 
-        delete [] mat;
+        // delete [] mat;
 
         rows = other.rows;
         cols = other.cols;
         matSize = other.matSize;
 
-        mat = new T[matSize];
-        for (int i = 0; i < matSize; i++) {
-            mat[i] = other.mat[i];
-        }
+        mat = other.mat; //new T[matSize];
+        // for (int i = 0; i < matSize; i++) {
+        //     mat[i] = other.mat[i];
+        // }
 
         return *this;
     }
 
-    bool operator==(Matrix mat2) {
+    bool operator==(const Matrix& mat2) const {
         if (rows != mat2.rows || cols != mat2.cols) {
             return false;
         }
-        for (int r = 0; r < getNumRows(); r++) {
-            for (int c = 0; c < getNumCols(); c++) {
-                // if (get(r, c) != mat2.get(r, c)) {
-                // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
-                if (mat[r * cols + c] != mat2.mat[r * cols + c]) {
-                    return false;
-                }
-            }
+
+        // for (int r = 0; r < rows; r++) {
+        //     for (int c = 0; c < cols; c++) {
+        //         // Uses "cols" instead of "mat2.cols" because they are already checked to be equal
+        //         if (mat[r * cols + c] != mat2.mat[r * cols + c]) {
+        //             return false;
+        //         }
+        //     }
+        // }
+
+        // for (int i = 0; i < matSize; i++) {
+        //     if (mat[i] != mat2.mat[i]) {
+        //         return false;
+        //     }
+        // }
+
+        // return true;
+
+
+
+        // Hybrid algorithm--checks the first checkNum elements to take advantage of a speedup if the matrices are not
+        // equal, then checks the rest of the matrix in a parallel loop
+        // --The odds of two real matrices being equal is very small (especially for neural network weight matrices, so
+        // checking the first several elements is a worthwhile sacrifice to get a speedup from not needing to check the
+        // rest.
+        int notEqual = 0;
+
+        auto checkNum = (matSize < 10) ? matSize : 10;   // Determine how many elements to check initially
+
+        #pragma omp parallel for reduction(+:notEqual)
+        for (int i = 0; i < checkNum; i++) {
+            notEqual += mat[i] != mat2.mat[i];  // False is 0, true is 1
         }
-        return true;
+
+        // Checking here allows for an early return if any of the first checkNum elements are not equal
+        if (notEqual != 0) {
+            return false;
+        }
+
+        #pragma omp parallel for reduction(+:notEqual)
+        for (int i = checkNum; i < matSize; i++) {
+            notEqual += mat[i] != mat2.mat[i];  // False is 0, true is 1
+        }
+        return notEqual == 0;
+
+
     }
 
     bool operator<(Matrix mat2) {
@@ -580,7 +644,8 @@ public:
     }
 
 private:
-    T *mat;
+    // T *mat;
+    vector<T> mat;
     int rows;
     int cols;
     int matSize;
@@ -609,15 +674,17 @@ void to_json(nlohmann::json& j, const Matrix<T>& mat) {
     j["cols"] = mat.getNumCols();
     j["matSize"] = mat.getSize();
 
-    j["mat"] = nlohmann::json::array();
-    for (int i = 0; i < mat.getSize(); i++) {
-        j["mat"].push_back(mat.get(i));
-    }
+    j["mat"] = mat.getMat();
+
+    // j["mat"] = nlohmann::json::array();
+    // for (int i = 0; i < mat.getSize(); i++) {
+    //     j["mat"].push_back(mat.get(i));
+    // }
 }
 
 template <typename T>
 void from_json(const nlohmann::json& j, Matrix<T>& mat) {
-    mat = Matrix<T>(j.at("rows"), j.at("cols"));
+    mat = Matrix<T>(j.at("rows"), j.at("cols")); // TODO--add a better constructor to do this now that Matrix uses a vector
 
     // j.at("size").get_to(mat.size);
 
@@ -625,6 +692,7 @@ void from_json(const nlohmann::json& j, Matrix<T>& mat) {
         throw MatrixException("Error serializing Matrix object to JSON: matrix size does not match the number of rows and columns");
     }
 
+    // TODO--this is outdated, but could probably be completely replaced with a better constructor (as detailed in the above TODO)
     for (int i = 0; i < mat.getSize(); i++) {
         mat.get(i) = j.at("mat").at(i);
     }
